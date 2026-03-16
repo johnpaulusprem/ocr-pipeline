@@ -1,0 +1,96 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+*.egg
+*.pyo
+*.pyd
+
+# Build / Distribution
+dist/
+build/
+src/compiled/
+*.whl
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.project
+.classpath
+.settings/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment / Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+
+# ML Models & Weights (large binary files)
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.onnx
+*.ckpt
+
+# Exception: project fine-tuned BioLORD classifier (keep in git)
+!src/fhir_service/models/biolord-hitype/
+!src/fhir_service/models/biolord-hitype/**
+
+# Hugging Face cache
+.cache/
+huggingface/
+
+# PyTorch / CUDA
+*.so
+*.dylib
+
+# Test / Coverage
+.pytest_cache/
+.coverage
+htmlcov/
+*.cover
+.mypy_cache/
+.ruff_cache/
+
+# Logs
+*.log
+logs/
+
+# Docker
+docker-compose.override.yml
+
+# Kubernetes secrets (never commit)
+deploy/k8s/*-secret*.yaml
+!deploy/k8s/db-secret.yaml
+
+# S3 / MinIO local data
+data/
+minio-data/
+
+# Uploaded / processed documents
+inputs/
+outputs/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Misc
+*.bak
+*.tmp
+*.swp

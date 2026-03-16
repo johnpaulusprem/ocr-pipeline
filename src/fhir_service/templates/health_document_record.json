@@ -1,0 +1,70 @@
+{
+  "hiType": "Health Document Record",
+  "hiTypeConfidence": 0.7,
+  "extractedText": "",
+  "smartData": {
+    "symptoms": [
+      {
+        "name": ""
+      }
+    ],
+    "diagnosis": [
+      {
+        "name": ""
+      }
+    ],
+    "medicalHistory": {
+      "examinations": [
+        {
+          "name": ""
+        }
+      ],
+      "patientHistory": null
+    },
+    "advice": [
+      {
+        "text": ""
+      }
+    ],
+    "followup": {
+      "date": "",
+      "notes": null
+    },
+    "labVitals": [
+      {
+        "name": "",
+        "value": "",
+        "unit": "",
+        "date": 0
+      }
+    ],
+    "data": [],
+    "medications": []
+  },
+  "pii": {
+    "document": [
+      {
+        "PageNum": 1,
+        "file_index": 0,
+        "DocumentDate": null,
+        "Patient": {
+          "Name": "",
+          "Gender": "",
+          "patientId": null,
+          "Age": {
+            "Years": null,
+            "Months": null,
+            "Days": null
+          }
+        },
+        "Report": {
+          "Doctor": "",
+          "Facility": "",
+          "GeneratedDate": "",
+          "SampleReceivedDate": "",
+          "SampleCollectionDate": ""
+        }
+      }
+    ]
+  }
+}

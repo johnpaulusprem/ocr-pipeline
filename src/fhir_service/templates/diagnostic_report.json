@@ -1,0 +1,68 @@
+{
+  "hiType": "Diagnostic Report",
+  "hiTypeConfidence": 0.95,
+  "extractedText": "",
+  "smartData": {
+    "labVitals": [
+      {
+        "name": "",
+        "value": "",
+        "unit": "",
+        "date": 0
+      }
+    ],
+    "data": [
+      {
+        "test_name": "",
+        "descriptive_test_name": "",
+        "test_context": {
+          "alternate_names": null,
+          "method": null,
+          "panel_name": null,
+          "department": null,
+          "specimen": null,
+          "scale_type": "Qn",
+          "additional_info": null
+        },
+        "file_index": 1,
+        "page_number": 1,
+        "result_date": 0,
+        "confidence": 1.0,
+        "isAbnormal": null,
+        "data": {
+          "value": null,
+          "value_string": null,
+          "unit": "",
+          "unit_processed": "",
+          "display_range": ""
+        }
+      }
+    ]
+  },
+  "pii": {
+    "document": [
+      {
+        "PageNum": 1,
+        "file_index": 0,
+        "DocumentDate": null,
+        "Patient": {
+          "Name": "",
+          "Gender": "",
+          "patientId": null,
+          "Age": {
+            "Years": null,
+            "Months": null,
+            "Days": null
+          }
+        },
+        "Report": {
+          "Doctor": "",
+          "Facility": "",
+          "GeneratedDate": "",
+          "SampleReceivedDate": "",
+          "SampleCollectionDate": ""
+        }
+      }
+    ]
+  }
+}

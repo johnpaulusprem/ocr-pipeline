@@ -1,0 +1,74 @@
+# validator.yaml — Document validator service
+# config/services.yaml: services.validator.port=8002
+# Streams: consume=[jobs:prepped], publish=[jobs:validated]
+# min_keyword_score=0.3, keywords_for_match=5
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: validator
+  namespace: ocr-pipeline
+  labels:
+    app: validator
+    app.kubernetes.io/part-of: ocr-pipeline
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: validator
+  template:
+    metadata:
+      labels:
+        app: validator
+    spec:
+      containers:
+        - name: validator
+          image: ocr-pipeline/validator:latest
+          ports:
+            - containerPort: 8002
+              protocol: TCP
+          env:
+            - name: REDIS_URL
+              value: "redis://redis:6379"
+            - name: S3_BUCKET
+              value: "ocr-pipeline"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: db-credentials
+                  key: DATABASE_URL
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "250m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8002
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8002
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 3
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: validator
+  namespace: ocr-pipeline
+  labels:
+    app: validator
+spec:
+  selector:
+    app: validator
+  ports:
+    - port: 8002
+      targetPort: 8002
+      protocol: TCP

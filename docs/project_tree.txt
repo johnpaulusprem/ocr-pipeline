@@ -1,0 +1,177 @@
+.
+├── api
+│   ├── services
+│   │   ├── __init__.py
+│   │   ├── embedding_service.py
+│   │   ├── fhir_service.py
+│   │   ├── ocr_service.py
+│   │   └── search_service.py
+│   ├── __init__.py
+│   ├── requirements.txt
+│   ├── run_services.py
+│   └── unified_api.py
+├── config
+│   ├── environments
+│   │   └── production.py
+│   ├── llm_config.py
+│   └── README.md
+├── deploy
+│   └── docker
+│       ├── docker-compose.yml
+│       └── Dockerfile.core
+├── docs
+│   ├── superpowers
+│   │   ├── plans
+│   │   │   ├── 2026-03-12-surya-ocr-integration.md
+│   │   │   └── 2026-03-13-project-restructuring.md
+│   │   └── specs
+│   │       ├── 2026-03-12-surya-ocr-integration-design.md
+│   │       └── 2026-03-13-project-restructuring-design.md
+│   ├── COMPLETE_FILE_INVENTORY.txt
+│   ├── FHIR_AUTO_CONVERSION_GUIDE.md
+│   ├── FHIR_RESOURCE_MAPPING.md
+│   ├── Healthcare_OCR_Framework_Capabilities.docx
+│   ├── project_tree.txt
+│   └── REQUIREMENTS_TRACEABILITY_MATRIX.md
+├── enabler
+│   ├── monitoring
+│   │   └── production_monitor_example.py
+│   ├── scripts
+│   │   ├── __init__.py
+│   │   ├── batch_process_prescriptions.py
+│   │   ├── build.py
+│   │   ├── clean.py
+│   │   ├── demo_ocr_workflow.py
+│   │   ├── download_spacy_model.py
+│   │   ├── launch_streamlit.py
+│   │   ├── process_real_document.py
+│   │   └── security_validation.py
+│   ├── tools
+│   │   ├── analyze_orphaned_classes.py
+│   │   ├── dependency_analyzer.py
+│   │   ├── dependency_cluster_analyzer.py
+│   │   ├── fix_easyocr.py
+│   │   └── project_orphan_finder.py
+│   └── workflow_engine
+│       └── HEALTHCARE_WORKFLOW_ENGINE_TODO.md
+├── prompt
+│   ├── ministral-handwriting-prompt.txt
+│   └── ministral-json-extraction-prompt.txt
+├── scripts
+│   ├── intelligent_ocr_pipeline.py
+│   ├── process_all_with_quality.py
+│   ├── process_and_convert_to_fhir.py
+│   ├── process_multilingual.py
+│   ├── process_samples_simple.py
+│   └── process_samples.py
+├── src
+│   └── ocr_service
+│       ├── core
+│       │   ├── api
+│       │   ├── document_layout
+│       │   ├── engines
+│       │   ├── orchestrator
+│       │   ├── preprocessing
+│       │   ├── __init__.py
+│       │   ├── confidence_utils.py
+│       │   ├── config.py
+│       │   ├── exceptions.py
+│       │   ├── image_preprocessor_advanced.py
+│       │   ├── image_quality_analyzer.py
+│       │   ├── io_utils.py
+│       │   ├── models.py
+│       │   ├── modular_document_profile.py
+│       │   ├── optimized_base.py
+│       │   ├── resource_manager.py
+│       │   ├── security.py
+│       │   ├── smart_temp_directory.py
+│       │   └── types.py
+│       ├── module
+│       │   ├── detectors
+│       │   ├── document_profiler
+│       │   ├── extraction
+│       │   ├── infrastructure
+│       │   ├── ingestion
+│       │   ├── layout
+│       │   ├── medical
+│       │   ├── pipeline
+│       │   ├── processors
+│       │   ├── quality
+│       │   ├── vision
+│       │   ├── __init__.py
+│       │   ├── background_cleaner.py
+│       │   ├── engine_adapter.py
+│       │   ├── fallback_manager.py
+│       │   ├── geometry_processor.py
+│       │   ├── layoutparser_integration.py
+│       │   ├── model_loader.py
+│       │   ├── noise_filters.py
+│       │   ├── orchestrator_config.py
+│       │   └── profile_models.py
+│       ├── shared
+│       │   ├── __init__.py
+│       │   ├── database_utils.py
+│       │   ├── image_utils.py
+│       │   ├── medical_utils.py
+│       │   └── text_utils.py
+│       ├── utils
+│       │   ├── debug_ocr_text.py
+│       │   ├── extract_pdf_content.py
+│       │   ├── extract_pdf_text.py
+│       │   └── prescription_extractor.py
+│       ├── __init__.py
+│       └── healthcare_ocr.py
+├── tests
+│   ├── accuracy
+│   │   ├── __init__.py
+│   │   └── test_ocr_accuracy.py
+│   ├── api
+│   │   ├── __init__.py
+│   │   ├── test_healthcare_api_integration.py
+│   │   └── test_healthcare_api.py
+│   ├── compliance
+│   │   ├── __init__.py
+│   │   └── test_hipaa_compliance.py
+│   ├── fixtures
+│   │   ├── __init__.py
+│   │   └── test_fixtures.py
+│   ├── performance
+│   │   ├── __init__.py
+│   │   └── test_benchmarks.py
+│   ├── security
+│   │   ├── __init__.py
+│   │   └── test_security_measures.py
+│   ├── unit
+│   │   ├── __init__.py
+│   │   ├── test_database_utils.py
+│   │   ├── test_image_utils.py
+│   │   ├── test_medical_utils.py
+│   │   └── test_text_utils.py
+│   ├── utils
+│   │   ├── __init__.py
+│   │   └── test_utilities.py
+│   ├── __init__.py
+│   ├── conftest.py
+│   ├── quick_test_enhanced.py
+│   ├── test_basic_functionality.py
+│   ├── test_device_config.py
+│   ├── test_dynamic_orchestrator_integration.py
+│   ├── test_dynamic_orchestrator.py
+│   ├── test_framework.py
+│   ├── test_imports.py
+│   ├── test_integrated_modules.py
+│   ├── test_layout_detection_compilation.py
+│   ├── test_modular_profiler.py
+│   ├── test_ocr_process.py
+│   ├── test_orchestrator.py
+│   ├── test_prescription_integration.py
+│   ├── test_simple_profiler.py
+│   ├── test_streamlit_app.py
+│   └── test_surya_engine.py
+├── app.py
+├── CLAUDE.md
+├── Dockerfile
+├── Medical-RAG-API.postman_collection.json
+└── requirements.ocr.txt
+
+49 directories, 126 files

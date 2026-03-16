@@ -1,0 +1,92 @@
+{
+  "hiType": "Discharge Summary",
+  "hiTypeConfidence": 0.95,
+  "extractedText": "",
+  "smartData": {
+    "diagnosis": [
+      {
+        "name": ""
+      }
+    ],
+    "symptoms": [
+      {
+        "name": ""
+      }
+    ],
+    "medicalHistory": {
+      "examinations": [
+        {
+          "name": ""
+        }
+      ],
+      "patientHistory": {
+        "patientMedicalConditions": [
+          {
+            "name": ""
+          }
+        ]
+      }
+    },
+    "medications": [
+      {
+        "name": "",
+        "generic_name": null,
+        "timing": null,
+        "frequency": {
+          "custom": "",
+          "type": null
+        },
+        "duration": {
+          "custom": ""
+        },
+        "dose": {
+          "custom": ""
+        }
+      }
+    ],
+    "advice": [
+      {
+        "text": ""
+      }
+    ],
+    "followup": {
+      "date": "",
+      "notes": null
+    },
+    "labVitals": [
+      {
+        "name": "",
+        "value": "",
+        "unit": "",
+        "date": 0
+      }
+    ],
+    "data": []
+  },
+  "pii": {
+    "document": [
+      {
+        "PageNum": 1,
+        "file_index": 0,
+        "DocumentDate": null,
+        "Patient": {
+          "Name": "",
+          "Gender": "",
+          "patientId": null,
+          "Age": {
+            "Years": null,
+            "Months": null,
+            "Days": null
+          }
+        },
+        "Report": {
+          "Doctor": "",
+          "Facility": "",
+          "GeneratedDate": "",
+          "SampleReceivedDate": "",
+          "SampleCollectionDate": ""
+        }
+      }
+    ]
+  }
+}

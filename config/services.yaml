@@ -1,0 +1,162 @@
+# config/services.yaml
+# ALL configurable values live here. No hardcoding in code.
+defaults:
+  redis_url: "redis://localhost:6379"
+  s3_bucket: "ocr-pipeline"
+  s3_endpoint: null
+  db_url: "postgresql://localhost/ocr_pipeline"
+  s3_key_prefix: "jobs"
+  redis_job_key_prefix: "job"
+
+services:
+  gateway:
+    port: 8000
+    streams:
+      publish: ["jobs:incoming"]
+      consume: ["jobs:done"]
+    consumer_group: "gateway-group"
+
+  prep:
+    port: 8001
+    streams:
+      consume: ["jobs:incoming"]
+      publish: ["jobs:prepped"]
+    consumer_group: "prep-group"
+    workers: 4
+    adaptive_dpi:
+      clean_printed: 200
+      poor_quality: 300
+    quality_threshold: 70
+    min_digital_words: 50
+    sample_pages_for_type: 3
+    quality_thresholds:
+      blur_laplacian_var: 100.0
+      contrast_std: 50.0
+      min_height: 600
+      min_width: 800
+    pdf_type_thresholds:
+      born_digital_ratio: 0.8
+      scanned_ratio: 0.2
+
+  validator:
+    port: 8002
+    streams:
+      consume: ["jobs:prepped"]
+      publish: ["jobs:validated"]
+    consumer_group: "validator-group"
+    min_keyword_score: 0.3
+    keywords_for_match: 5
+    medical_keywords:
+      - patient
+      - diagnosis
+      - prescription
+      - rx
+      - medication
+      - dosage
+      - mg
+      - ml
+      - tablet
+      - capsule
+      - lab
+      - report
+      - hemoglobin
+      - wbc
+      - platelet
+      - blood
+      - urine
+      - radiology
+      - x-ray
+      - ct
+      - mri
+      - discharge
+      - summary
+      - physician
+      - doctor
+      - hospital
+      - clinic
+      - vitals
+      - bp
+      - pulse
+      - temperature
+      - icd
+      - snomed
+    doc_type_patterns:
+      prescription: ["rx", "prescription", "medication", "dosage", "tablet", "capsule", "mg"]
+      lab_report: ["lab", "report", "hemoglobin", "wbc", "platelet", "blood", "urine"]
+      discharge_summary: ["discharge", "summary", "admission", "hospital"]
+      radiology: ["radiology", "x-ray", "ct", "mri", "imaging", "ultrasound"]
+
+  orchestrator:
+    port: 8003
+    streams:
+      consume: ["jobs:validated", "jobs:layout:results", "jobs:ocr:results"]
+      publish: ["jobs:layout", "jobs:ocr:surya", "jobs:ocr:lightonocr", "jobs:merge:complete"]
+    consumer_group: "orchestrator-group"
+    timeouts:
+      surya_region_s: 30
+      lightonocr_region_s: 60
+      job_total_s: 300
+    region_routing:
+      surya_labels: ["Text", "Paragraph", "Title", "Header", "Footer", "Table"]
+      lightonocr_labels: ["Handwriting"]
+      skip_labels: ["Figure", "Image"]
+      default_route: "surya"
+
+  surya_gpu:
+    port: 8004
+    streams:
+      consume: ["jobs:layout", "jobs:ocr:surya"]
+      publish: ["jobs:layout:results", "jobs:ocr:results"]
+    consumer_group: "surya-group"
+    batch:
+      layout_max_pages: 16
+      ocr_max_regions: 64
+      collect_timeout_ms: 500
+    device: "auto"
+
+  lightonocr_gpu:
+    port: 8005
+    streams:
+      consume: ["jobs:ocr:lightonocr"]
+      publish: ["jobs:ocr:results"]
+    consumer_group: "lightonocr-group"
+    model: "lightonai/LightOnOCR-2-1B"
+    max_tokens: 1024
+    device: "auto"
+    confidence_heuristic:
+      min_words_for_good: 5
+      low_confidence: 30.0
+      word_multiplier: 2.0
+      max_confidence: 85.0
+
+  post_extraction:
+    port: 8006
+    streams:
+      consume: ["jobs:merge:complete"]
+      publish: ["jobs:done"]
+    consumer_group: "postextract-group"
+
+  fhir_service:
+    port: 8007
+    streams:
+      consume: ["jobs:merge:complete"]
+      publish: ["jobs:done"]
+    consumer_group: "fhir-group"
+    classification:
+      model: "FremyCompany/BioLORD-2023"
+      confidence_threshold: 0.85
+      margin_threshold: 0.05
+      fallback_to_llm: true
+    extraction:
+      vllm_url: "http://vllm-gemma:8000/v1"
+      model: "google/gemma-3-27b-it"
+      max_retries: 3
+      max_tokens: 4096
+    templates_dir: "src/fhir_service/templates"
+
+  vllm_server:
+    port: 8000
+    model: "google/gemma-3-27b-it"
+    quantization: "awq"
+    max_model_len: 8192
+    gpu_memory_utilization: 0.9

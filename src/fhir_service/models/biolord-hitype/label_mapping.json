@@ -1,0 +1,20 @@
+{
+  "label2id": {
+    "Diagnostic Report": 0,
+    "Discharge Summary": 1,
+    "Health Document Record": 2,
+    "Immunization Record": 3,
+    "OP Consultation": 4,
+    "Prescription": 5,
+    "Wellness Record": 6
+  },
+  "id2label": {
+    "0": "Diagnostic Report",
+    "1": "Discharge Summary",
+    "2": "Health Document Record",
+    "3": "Immunization Record",
+    "4": "OP Consultation",
+    "5": "Prescription",
+    "6": "Wellness Record"
+  }
+}

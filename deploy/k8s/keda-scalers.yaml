@@ -1,0 +1,128 @@
+# keda-scalers.yaml — KEDA ScaledObjects for autoscaling based on Redis stream length
+# Scales services based on pending messages in their consumed Redis streams
+# config/services.yaml stream references noted per ScaledObject
+
+# --- Prep scaler ---
+# Triggers on: jobs:incoming (services.prep.streams.consume)
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: prep-scaler
+  namespace: ocr-pipeline
+  labels:
+    app: prep
+    app.kubernetes.io/part-of: ocr-pipeline
+spec:
+  scaleTargetRef:
+    name: prep
+  pollingInterval: 15
+  cooldownPeriod: 60
+  minReplicaCount: 2
+  maxReplicaCount: 10
+  triggers:
+    - type: redis-streams
+      metadata:
+        address: redis.ocr-pipeline.svc.cluster.local:6379
+        stream: jobs:incoming
+        consumerGroup: prep-group
+        lagCount: "5"
+---
+# --- Validator scaler ---
+# Triggers on: jobs:prepped (services.validator.streams.consume)
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: validator-scaler
+  namespace: ocr-pipeline
+  labels:
+    app: validator
+    app.kubernetes.io/part-of: ocr-pipeline
+spec:
+  scaleTargetRef:
+    name: validator
+  pollingInterval: 15
+  cooldownPeriod: 60
+  minReplicaCount: 2
+  maxReplicaCount: 10
+  triggers:
+    - type: redis-streams
+      metadata:
+        address: redis.ocr-pipeline.svc.cluster.local:6379
+        stream: jobs:prepped
+        consumerGroup: validator-group
+        lagCount: "5"
+---
+# --- Post-extraction scaler ---
+# Triggers on: jobs:merge:complete (services.post_extraction.streams.consume)
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: post-extraction-scaler
+  namespace: ocr-pipeline
+  labels:
+    app: post-extraction
+    app.kubernetes.io/part-of: ocr-pipeline
+spec:
+  scaleTargetRef:
+    name: post-extraction
+  pollingInterval: 15
+  cooldownPeriod: 60
+  minReplicaCount: 2
+  maxReplicaCount: 10
+  triggers:
+    - type: redis-streams
+      metadata:
+        address: redis.ocr-pipeline.svc.cluster.local:6379
+        stream: jobs:merge:complete
+        consumerGroup: postextract-group
+        lagCount: "5"
+---
+# --- Orchestrator scaler ---
+# Triggers on: jobs:validated (services.orchestrator.streams.consume — entry point for new jobs)
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: orchestrator-scaler
+  namespace: ocr-pipeline
+  labels:
+    app: orchestrator
+    app.kubernetes.io/part-of: ocr-pipeline
+spec:
+  scaleTargetRef:
+    name: orchestrator
+  pollingInterval: 15
+  cooldownPeriod: 60
+  minReplicaCount: 2
+  maxReplicaCount: 4
+  triggers:
+    - type: redis-streams
+      metadata:
+        address: redis.ocr-pipeline.svc.cluster.local:6379
+        stream: jobs:validated
+        consumerGroup: orchestrator-group
+        lagCount: "5"
+---
+# --- FHIR service scaler ---
+# Triggers on: jobs:merge:complete (services.fhir_service.streams.consume)
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: fhir-service-scaler
+  namespace: ocr-pipeline
+  labels:
+    app: fhir-service
+    app.kubernetes.io/part-of: ocr-pipeline
+spec:
+  scaleTargetRef:
+    name: fhir-service
+  minReplicaCount: 2
+  maxReplicaCount: 8
+  pollingInterval: 15
+  cooldownPeriod: 30
+  triggers:
+  - type: redis-streams
+    metadata:
+      address: redis.ocr-pipeline.svc.cluster.local:6379
+      stream: jobs:merge:complete
+      consumerGroup: fhir-group
+      lagCount: "5"

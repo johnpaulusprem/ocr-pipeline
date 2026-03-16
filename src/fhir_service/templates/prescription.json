@@ -1,0 +1,78 @@
+{
+  "hiType": "Prescription",
+  "hiTypeConfidence": 0.92,
+  "extractedText": "",
+  "smartData": {
+    "medications": [
+      {
+        "name": "",
+        "generic_name": null,
+        "timing": null,
+        "frequency": {
+          "custom": "",
+          "type": null
+        },
+        "duration": {
+          "custom": ""
+        },
+        "dose": {
+          "custom": ""
+        }
+      }
+    ],
+    "diagnosis": [
+      {
+        "name": ""
+      }
+    ],
+    "symptoms": [
+      {
+        "name": ""
+      }
+    ],
+    "advice": [
+      {
+        "text": ""
+      }
+    ],
+    "followup": {
+      "date": "",
+      "notes": null
+    },
+    "labVitals": [
+      {
+        "name": "",
+        "value": "",
+        "unit": "",
+        "date": 0
+      }
+    ],
+    "data": []
+  },
+  "pii": {
+    "document": [
+      {
+        "PageNum": 1,
+        "file_index": 0,
+        "DocumentDate": null,
+        "Patient": {
+          "Name": "",
+          "Gender": "",
+          "patientId": null,
+          "Age": {
+            "Years": null,
+            "Months": null,
+            "Days": null
+          }
+        },
+        "Report": {
+          "Doctor": "",
+          "Facility": "",
+          "GeneratedDate": "",
+          "SampleReceivedDate": "",
+          "SampleCollectionDate": ""
+        }
+      }
+    ]
+  }
+}

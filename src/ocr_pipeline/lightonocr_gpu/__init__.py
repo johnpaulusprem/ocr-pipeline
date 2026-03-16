@@ -1,0 +1,1 @@
+"""LightOnOCR GPU Service."""

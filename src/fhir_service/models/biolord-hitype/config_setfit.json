@@ -1,0 +1,12 @@
+{
+  "labels": [
+    "Diagnostic Report",
+    "Discharge Summary",
+    "Health Document Record",
+    "Immunization Record",
+    "OP Consultation",
+    "Prescription",
+    "Wellness Record"
+  ],
+  "normalize_embeddings": false
+}

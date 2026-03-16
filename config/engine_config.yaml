@@ -1,0 +1,72 @@
+pipeline:
+  confidence_threshold: 0.85
+  handwriting_threshold: 0.10
+  line_confidence_floor: 0.60
+  max_vlm_regions: 10
+  min_region_area: 500
+  vlm_dry_run: false
+  vlm_retry_count: 2
+  handwriting_labels:
+    - "Handwriting"
+    - "Handwritten"
+
+engines:
+  pymupdf:
+    enabled: true
+    digital_text_min_length: 50
+    image_coverage_max: 0.30
+    render_dpi: 300
+
+  surya:
+    enabled: true
+    device: auto
+    det_batch_size: null
+    rec_batch_size: null
+
+  paddle:
+    enabled: false
+    version: "v5"
+
+  vlm:
+    enabled: true
+    providers:
+      gpt-4o:
+        api_key_env: "OPENAI_API_KEY"
+        model: "gpt-4o"
+        max_tokens: 4096
+        timeout: 30
+      claude:
+        api_key_env: "ANTHROPIC_API_KEY"
+        model: "claude-sonnet-4-20250514"
+        max_tokens: 4096
+        timeout: 30
+      gemini:
+        api_key_env: "GOOGLE_API_KEY"
+        model: "gemini-2.0-flash"
+        max_tokens: 4096
+        timeout: 30
+    routing_rules:
+      medical_handwriting:
+        primary: "claude"
+        fallback: ["gpt-4o", "gemini"]
+      prescription:
+        primary: "claude"
+        fallback: ["gpt-4o"]
+      general_handwriting:
+        primary: "gpt-4o"
+        fallback: ["claude", "gemini"]
+      default:
+        primary: "gpt-4o"
+        fallback: ["claude", "gemini"]
+
+  tesseract:
+    enabled: false
+  easyocr:
+    enabled: false
+
+  local_vlm:
+    enabled: true
+    adapter: "lightonocr"
+    model: "lightonai/LightOnOCR-2-1B"
+    max_tokens: 1024
+    device: auto

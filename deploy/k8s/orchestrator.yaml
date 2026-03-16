@@ -1,0 +1,75 @@
+# orchestrator.yaml — OCR orchestrator service
+# config/services.yaml: services.orchestrator.port=8003
+# Streams: consume=[jobs:validated, jobs:layout:results, jobs:ocr:results]
+#          publish=[jobs:layout, jobs:ocr:surya, jobs:ocr:lightonocr, jobs:merge:complete]
+# Timeouts: surya_region_s=30, lightonocr_region_s=60, job_total_s=300
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orchestrator
+  namespace: ocr-pipeline
+  labels:
+    app: orchestrator
+    app.kubernetes.io/part-of: ocr-pipeline
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: orchestrator
+  template:
+    metadata:
+      labels:
+        app: orchestrator
+    spec:
+      containers:
+        - name: orchestrator
+          image: ocr-pipeline/orchestrator:latest
+          ports:
+            - containerPort: 8003
+              protocol: TCP
+          env:
+            - name: REDIS_URL
+              value: "redis://redis:6379"
+            - name: S3_BUCKET
+              value: "ocr-pipeline"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: db-credentials
+                  key: DATABASE_URL
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "250m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8003
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8003
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 3
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: orchestrator
+  namespace: ocr-pipeline
+  labels:
+    app: orchestrator
+spec:
+  selector:
+    app: orchestrator
+  ports:
+    - port: 8003
+      targetPort: 8003
+      protocol: TCP

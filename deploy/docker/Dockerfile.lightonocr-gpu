@@ -1,0 +1,27 @@
+# Dockerfile.lightonocr-gpu
+# LightOnOCR GPU service — config/services.yaml: services.lightonocr_gpu.port=8005
+# Model: lightonai/LightOnOCR-2-1B (from services.lightonocr_gpu.model)
+FROM nvidia/cuda:12.1.1-runtime-ubuntu22.04
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    python3.12 \
+    python3-pip \
+    libgl1 \
+    libglib2.0-0 \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY pyproject.toml .
+RUN pip install --no-cache-dir .
+
+COPY src/ src/
+COPY config/ config/
+
+ENV PYTHONPATH=/app/src
+ENV TORCH_DEVICE=cuda
+
+# services.lightonocr_gpu.port = 8005
+EXPOSE 8005
+
+CMD ["python3", "-m", "ocr_pipeline.lightonocr_gpu.app"]

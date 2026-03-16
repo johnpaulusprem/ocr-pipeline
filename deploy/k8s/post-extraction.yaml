@@ -1,0 +1,73 @@
+# post-extraction.yaml — Post-extraction service
+# config/services.yaml: services.post_extraction.port=8006
+# Streams: consume=[jobs:merge:complete], publish=[jobs:done]
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: post-extraction
+  namespace: ocr-pipeline
+  labels:
+    app: post-extraction
+    app.kubernetes.io/part-of: ocr-pipeline
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: post-extraction
+  template:
+    metadata:
+      labels:
+        app: post-extraction
+    spec:
+      containers:
+        - name: post-extraction
+          image: ocr-pipeline/post-extraction:latest
+          ports:
+            - containerPort: 8006
+              protocol: TCP
+          env:
+            - name: REDIS_URL
+              value: "redis://redis:6379"
+            - name: S3_BUCKET
+              value: "ocr-pipeline"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: db-credentials
+                  key: DATABASE_URL
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "250m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8006
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8006
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 3
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: post-extraction
+  namespace: ocr-pipeline
+  labels:
+    app: post-extraction
+spec:
+  selector:
+    app: post-extraction
+  ports:
+    - port: 8006
+      targetPort: 8006
+      protocol: TCP

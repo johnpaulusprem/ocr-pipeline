@@ -1,0 +1,90 @@
+# lightonocr-gpu.yaml — LightOnOCR GPU service
+# config/services.yaml: services.lightonocr_gpu.port=8005
+# Model: lightonai/LightOnOCR-2-1B
+# Streams: consume=[jobs:ocr:lightonocr], publish=[jobs:ocr:results]
+# max_tokens=1024
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lightonocr-gpu
+  namespace: ocr-pipeline
+  labels:
+    app: lightonocr-gpu
+    app.kubernetes.io/part-of: ocr-pipeline
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: lightonocr-gpu
+  template:
+    metadata:
+      labels:
+        app: lightonocr-gpu
+    spec:
+      nodeSelector:
+        gpu-type: a100-24gb
+      containers:
+        - name: lightonocr-gpu
+          image: ocr-pipeline/lightonocr-gpu:latest
+          ports:
+            - containerPort: 8005
+              protocol: TCP
+          env:
+            - name: REDIS_URL
+              value: "redis://redis:6379"
+            - name: S3_BUCKET
+              value: "ocr-pipeline"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: db-credentials
+                  key: DATABASE_URL
+            - name: TORCH_DEVICE
+              value: "cuda"
+          resources:
+            requests:
+              memory: "16Gi"
+              cpu: "4"
+              nvidia.com/gpu: "1"
+            limits:
+              memory: "28Gi"
+              cpu: "8"
+              nvidia.com/gpu: "1"
+          # GPU model loading can take 60-120s
+          startupProbe:
+            httpGet:
+              path: /health
+              port: 8005
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            failureThreshold: 12
+            # Total startup budget: 30 + (10 * 12) = 150s > 120s requirement
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8005
+            initialDelaySeconds: 10
+            periodSeconds: 20
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8005
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 3
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: lightonocr-gpu
+  namespace: ocr-pipeline
+  labels:
+    app: lightonocr-gpu
+spec:
+  selector:
+    app: lightonocr-gpu
+  ports:
+    - port: 8005
+      targetPort: 8005
+      protocol: TCP

@@ -1,0 +1,7 @@
+# namespace.yaml — Namespace for the OCR pipeline
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ocr-pipeline
+  labels:
+    app.kubernetes.io/part-of: ocr-pipeline

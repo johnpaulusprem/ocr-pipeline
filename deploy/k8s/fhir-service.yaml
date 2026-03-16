@@ -1,0 +1,70 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fhir-service
+  namespace: ocr-pipeline
+  labels:
+    app: fhir-service
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: fhir-service
+  template:
+    metadata:
+      labels:
+        app: fhir-service
+    spec:
+      containers:
+      - name: fhir-service
+        image: ocr-pipeline/fhir-service:latest
+        ports:
+        - containerPort: 8007
+        env:
+        - name: REDIS_URL
+          value: "redis://redis:6379"
+        - name: S3_BUCKET
+          value: "ocr-pipeline"
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: db-credentials
+              key: DATABASE_URL
+        - name: VLLM_URL
+          value: "http://vllm-gemma:8000/v1"
+        resources:
+          requests:
+            memory: "2Gi"
+            cpu: "1"
+          limits:
+            memory: "4Gi"
+            cpu: "2"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8007
+          periodSeconds: 30
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8007
+          periodSeconds: 10
+        startupProbe:
+          httpGet:
+            path: /health
+            port: 8007
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          failureThreshold: 6
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: fhir-service
+  namespace: ocr-pipeline
+spec:
+  selector:
+    app: fhir-service
+  ports:
+  - port: 8007
+    targetPort: 8007

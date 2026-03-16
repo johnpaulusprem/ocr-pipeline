@@ -1,0 +1,275 @@
+{
+            "bundleType": "PrescriptionRecord", // OPConsultRecord, DiagnosticReportRecord, WellnessRecord, ImmunizationRecord, DischargeSummaryRecord, Invoice
+            "patient": { // Mandatory Object
+              "name": "", // mandatory Full name as String
+              "patientReference": "ajitesh6x", // Optional String
+              "gender": "male", // optional: male or female
+                                  "birthDate": "1940-04-27" // optional in YYYY-MM-DD
+            },
+            "practitioners": [ // Mandatory Object
+              {
+                "name": "Dr.Venu Ajitesh", // mandatory name as String
+                "practitionerId": "Predator" // Optional String
+              }
+            ],
+            "organisation": { // Mandatory Object
+              "facilityName": "Predator_HIP", // mandatory String
+              "facilityId": "Predator_HIP" // Optional String
+            },
+            "prescriptions": [ // Optional Object
+              {
+                "medicine": "Glucosamine 1 g oral tablet", // mandatory String
+                "dosage": "1-0-1", // Optional String
+                "route": "Oral", // Optional String
+                "method": "swallow", // Optional String
+                "additionalInstructions": "Take them after food", // Optional String
+                "reason": "fever", // Optional String
+                "medicineTiming":{ // Optional Object
+                  "repeat": { // Optional Object
+                    "frequency": 3, // Number of times per period (e.g., 3 for "3 times a day")
+                    "frequencyMax": 4, // Maximum times (e.g., 4 for "3-4 times a day")
+                    "period": 1, // The period value (e.g., 1 for "1 day")
+                    "periodUnit": "d", // Unit: "s", "min", "h", "d", "wk", "mo", "a"
+                    "periodMax": 2, // Maximum period (e.g., 6 for "every 4-6 hours")
+                    "duration": 0.5, // How long each event lasts (e.g., 1 for "1 hour")
+                    "durationUnit": "h", // Unit for duration: "s", "min", "h", "d", "wk", "mo", "a"
+                    "count": 28, // Total number of times to repeat (e.g., 20)
+                    "countMax": 30, // Maximum count
+                    "dayOfWeek": ["mon", "wed", "fri"], // ["mon", "wed", "fri"]
+                    "timeOfDay": ["08:00:00", "14:00:00", "20:00:00"], // ["08:00:00", "20:00:00"]
+                    "when": "AC", // Event timing: "MORN", "AFT", "EVE", "NIGHT", "AC" (before meal), "CM" (with meal)
+                    "offset": 30, // Minutes offset (e.g., 30 for "30 minutes before meals")
+                    "bounds": { // Duration, Period, or Range for bounds
+                      "type": "Duration",
+                      "value": 14,
+                      "unit": "d"
+                    }
+                  }
+                }
+              }
+            ],
+            "chiefComplaints":[ // Optional Object
+              {
+                "complaint":"Dengue", //mandatory String
+                "recordedDate":"2024-05-20", // Optional
+                "dateRange":{
+                  "from":"2018-04-27", // optional in YYYY-MM-DD
+                  "to":"2018-05-26" // optional in YYYY-MM-DD
+                }
+              }
+            ],
+            "physicalExaminations":[ // Optional Object
+              {
+                "observation":"Heavy drinker", // mandatory String
+                "result":"heavy", // mandatory String
+                "valueQuantity": { // Optional
+                  "unit": "CM",
+                  "value": 170
+                }
+              }
+            ],
+            "allergies":[ // Optional Object
+                          ""
+            ],
+            "medicalHistories": // Optional Object
+              [
+                {
+                  "complaint":"Typhoid fever", // mandatory String
+                  "recordedDate":"2024-05-20", // optional in YYYY-MM-DD
+                  "dateRange":{
+                    "from":"2018-04-27", // optional in YYYY-MM-DD
+                    "to":"2018-05-26" // optional in YYYY-MM-DD
+                  }
+                }
+              ],
+            "familyHistories":[ // Optional Object
+              {
+                "relationship":"Friend", // Optional String
+                "observation":"Toxic" // Optional String
+              }
+            ],
+            "serviceRequests":[ // Optional Object
+              {
+                "status":"ACTIVE", // mandatory String
+                "details":"X-RAY", // mandatory String
+                "specimen":"Lung cytologic material" // mandatory String
+              }
+            ],
+            "followups":[ // Optional Object
+              {
+              "serviceType":"OPConsultation", //
+              "appointmentTime": "2024-05-20", // Optional String
+              "reason":"General checkup" // Optional String
+               }
+            ],
+            "procedures":[ // Optional Object
+              {
+                "date":"2001-04-20", // optional in YYYY-MM-DD
+                "status":"INPROGRESS", // mandatory String
+                "procedureReason":"Severe", // Optional String
+                "outcome":"Healthy", // Optional String
+                "procedureName":"Endodontic procedure" // mandatory String
+              }
+            ],
+            "diagnostics": [ // Optional Object
+              {
+                "serviceName": "BloodTest", //mandatory String
+                "authoredOn":"2024-11-23T21:34:38.989Z", // Optional String
+                "serviceCategory": "Hematography", //mandatory String
+                "result": [
+                  {
+                    "observation": "Height", // mandatory String
+                    "result": "Normal", // Optional String
+                    "valueQuantity": {
+                      "unit": "CM",
+                      "value": 170
+                    },
+                    "referenceRange": { // Optional Object
+                      "low":{ // Optional Object
+                        "unit": "CM", // Optional String
+                        "value": "150", // Optional String
+                        "system": "Metric", // Optional String
+                        "code": "CM" // Optional String
+                      },
+                      "high":{ // Optional Object
+                        "unit": "CM", // Optional String
+                        "value": "190", // Optional String
+                        "system": "Metric", // Optional String
+                        "code": "CM" // Optional String
+                      },
+                      "age":{ // Optional Object
+                        "low": "10", // Optional String
+                        "high": "15" // Optional String
+                      }
+                    }
+                  }
+                ],
+                "conclusion": "Normal" // Optional String
+              }
+            ],
+            "vitalSigns": // Optional Object // If the bundleType is WellnessRecord: the attribute can be vitalSigns, bodyMeasurements. physicalActivities, generalAssessments, womanHealths, lifeStyles, otherObservations
+            if observation is BP or blood pressure e.g., "120/80 mmHg"  use "Blood Pressure systolic" as observation name and valueQuantity value as 120 and  as Blood Pressure diastolic with valueQuantity value as 80.
+            [{
+              "observation":"Height", // mandatory String
+              "result":"Normal", // Optional String
+              "valueQuantity": {
+                "unit": "CM",
+                "value": 170
+              },
+              "referenceRange": { // Optional Object
+                      "low":{ // Optional Object
+                        "unit": "CM", // Optional String
+                        "value": "150", // Optional String
+                        "system": "Metric", // Optional String
+                        "code": "CM" // Optional String
+                      },
+                      "high":{ // Optional Object
+                        "unit": "CM", // Optional String
+                        "value": "190", // Optional String
+                        "system": "Metric", // Optional String
+                        "code": "CM" // Optional String
+                      },
+                      "age":{ // Optional Object
+                        "low": "10", // Optional String
+                        "high": "15" // Optional String
+                      }
+              }
+            }
+            ],
+            "immunizations":[{ // Optional Object
+              "date":"2024-06-15", // optional in YYYY-MM-DD
+              "vaccineName":"Paratyphoid vaccine", // mandatory String
+              "lotNumber":"IN00004", // Optional String
+              "manufacturer":"NHA", // Optional String
+              "doseNumber":"3" // Optional String
+            }],
+            "carePlan": // Optional Object
+              {
+                "intent":"plan", // mandatory String
+                "type":"Regular check up", // mandatory String
+                "goal":"Reduce BP", // Optional String
+                "description":"Normal", // Optional String
+                "notes":"The patient has an HIGH BP, recommended to revisit on 29-10-2024"// Optional String
+              },
+            "invoice": // Optional Object
+              {
+                "id": "INV-12345", // Required
+                "status": "issued", // Required - issued | balanced | cancelled | draft | entered-in-error
+                "type": "Pharmacy", // Consultation | Pharmacy | IPD | OPD | Others
+                "date": "2025-08-12T10:30:00+05:30", // Required
+                "totalNet": 2000.00, // Required
+                "totalGross": 2200.00, // Required
+                "currency": "INR", // Required
+                "paymentTerms": "Due in 15 days", // Optional
+                "note": "Surgery + post-op medicines" // Optional
+              },
+            "chargeItems": [ // Required - at least one if bundle is Invoice
+              {
+                "id": "CHG-002",
+                "productType": "medication", // medication | device | substance
+                "chargeType": "Pharmacy",
+                "status": "billed", // planned | billable | not-billable | aborted | billed | entered-in-error | unknown
+                "description": "Amoxicillin 500mg",
+                "quantity": 14,
+                "price": [
+                  {
+                    "priceType": "base", // base | surcharge | deduction | discount | SGST | CGST | informational
+                    "amount": "100"
+                  },
+                  {
+                    "priceType": "discount", // base | surcharge | deduction | discount | SGST | CGST | informational
+                    "amount": "50"
+                  }
+                ],
+                "medication": { // Only for type=medication
+                  "medicineName": "AMOX500", // mandatory String
+                  "manufacturer": "ABC Pharma", // Optional String
+                  "medicationForm": "tablet", // Optional String
+                  "lotNumber": "ABC123", // Optional String
+                  "expiryDate": "{{$isoTimestamp}}"
+                },
+                "substance": { // Only for type=substance
+                  "id": "", // mandatory String
+                  "code": "LAB-REAGENT-001", // mandatory String
+                  "category": "chemical", // mandatory String
+                  "description": "Used to treat infections", // Optional String
+                  "expiry": "{{$isoTimestamp}}", // Optional String
+                  "quantity": "2.0" // Optional String
+                },
+                "device": { // Only for type=device
+                  "udiCarrier": "UDI-GLV-001", // Optional String
+                  "manufacturer": "MedGlove Inc.", // Optional String
+                  "modelNumber": "MG-GLV-SRG", // Optional String
+                  "lotNumber": "194847-0", // Optional String
+                  "serialNumber": "SN-98347", // Optional String
+                  "manufactureDate": "2025-01-10",// optional in YYYY-MM-DD
+                  "expirationDate": "2028-01-10",// optional in YYYY-MM-DD
+                  "status": "active", // Optional String
+                  "safety": [
+                    "Latex Free",
+                    "Sterile"
+                  ],
+                  "deviceName": "Surgical Gloves", // mandatory String
+                  "note": "Used for major surgery" // Optional String
+                }
+              }],
+            "payment": { // Optional Object
+              "method": "upi", // Optional
+              "status":"active", // Optional
+              "paymentDate":"", /// Optional
+              "paidAmount": 2200.00, // Optional
+              "transactionId": "TXN-98765" // Optional
+            },
+          "documentSummary": "" // mandatory String, generate the summary of the document provided
+          }
+
+        Rules:
+          -------
+          1. Do NOT hallucinate values. If a field is missing, return null.
+          2. Preserve exact numerical precision from text.
+          3. Maintain array format even if only one item exists.
+          4. Do NOT include any text outside the final JSON.
+          5. Use medical knowledge only to clean formatting, not to invent data.
+          6. Assume OCR text may be noisy; still extract reliably.
+
+        Now extract structured data from the following OCR text:
