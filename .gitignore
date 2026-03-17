@@ -78,6 +78,7 @@ docker-compose.override.yml
 # Kubernetes secrets (never commit)
 deploy/k8s/*-secret*.yaml
 !deploy/k8s/db-secret.yaml
+!deploy/k8s/s3-secret.yaml
 
 # S3 / MinIO local data
 data/

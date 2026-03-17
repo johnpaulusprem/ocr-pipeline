@@ -25,6 +25,21 @@ spec:
           value: "redis://redis:6379"
         - name: S3_BUCKET
           value: "ocr-pipeline"
+        - name: S3_ENDPOINT
+          valueFrom:
+            secretKeyRef:
+              name: s3-credentials
+              key: S3_ENDPOINT
+        - name: AWS_ACCESS_KEY_ID
+          valueFrom:
+            secretKeyRef:
+              name: s3-credentials
+              key: AWS_ACCESS_KEY_ID
+        - name: AWS_SECRET_ACCESS_KEY
+          valueFrom:
+            secretKeyRef:
+              name: s3-credentials
+              key: AWS_SECRET_ACCESS_KEY
         - name: DATABASE_URL
           valueFrom:
             secretKeyRef:
