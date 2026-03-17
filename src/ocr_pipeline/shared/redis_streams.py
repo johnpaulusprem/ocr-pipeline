@@ -65,6 +65,18 @@ class RedisStreamClient:
             else:
                 raise
 
+    async def publish_dead_letter(self, dead_stream: str, original_stream: str,
+                                   message_id: str, error: str, job_id: str = None) -> None:
+        """Publish a failed message to the dead letter stream with context."""
+        data = {
+            "original_stream": original_stream,
+            "message_id": str(message_id),
+            "error": error,
+            "job_id": job_id or "unknown",
+        }
+        await self._redis.xadd(dead_stream, {"data": json.dumps(data)})
+        logger.warning(f"Dead letter: job={job_id} stream={original_stream} error={error}")
+
     async def health_check(self) -> bool:
         """Return True if Redis is reachable, False otherwise."""
         try:

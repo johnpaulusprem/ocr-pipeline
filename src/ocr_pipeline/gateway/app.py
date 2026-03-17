@@ -4,7 +4,7 @@ import logging
 import uuid
 from typing import Optional
 
-from fastapi import FastAPI, File, UploadFile
+from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import JSONResponse
 
 from ocr_pipeline.shared.health import create_health_router
@@ -49,19 +49,30 @@ def create_app() -> FastAPI:
     async def upload_document(file: UploadFile = File(...)):
         """Upload a document for OCR processing."""
         content = await file.read()
+
+        # Check file size limit from config
+        config = get_config()
+        max_size_mb = config.get("max_upload_size_mb", 50) if config else 50
+        if len(content) > max_size_mb * 1024 * 1024:
+            raise HTTPException(
+                status_code=413,
+                detail=f"File too large: {len(content) / (1024*1024):.1f}MB exceeds limit of {max_size_mb}MB"
+            )
+
         doc_hash = document_hash(content)
 
         db = get_db()
-        config = get_config()
 
         # Dedup check
-        existing_job_id = db.check_dedup(doc_hash)
-        if existing_job_id is not None:
+        existing = db.check_dedup(doc_hash)
+        if existing:
             return JSONResponse(
                 status_code=200,
                 content={
-                    "job_id": existing_job_id,
-                    "status": "duplicate",
+                    "job_id": existing["job_id"],
+                    "status": "completed",
+                    "result_s3_key": existing["result_s3_key"],
+                    "message": "Document already processed (duplicate detected)",
                 },
             )
 

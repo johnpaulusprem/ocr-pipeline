@@ -41,4 +41,7 @@ class ValidatorConsumer:
                     await self._redis.publish(publish_stream, result)
                     await self._redis.ack(consume_stream, group, msg["message_id"])
                 except Exception as e:
-                    logger.error(f"Validator failed for {msg['data'].get('job_id')}: {e}")
+                    job_id = msg["data"].get("job_id", "unknown")
+                    logger.error(f"Validation failed for job {job_id}: {type(e).__name__}: {e}")
+                    await self._redis.publish_dead_letter("jobs:dead", consume_stream, msg["message_id"], str(e), job_id)
+                    await self._redis.ack(consume_stream, group, msg["message_id"])

@@ -24,27 +24,27 @@ class TestLightOnOCREngine:
 class TestConfidenceHeuristic:
     def test_few_words_low_confidence(self):
         from ocr_pipeline.lightonocr_gpu.engine import _confidence_heuristic
-        config = {"min_words_for_good": 5, "low_confidence": 30.0, "word_multiplier": 2.0, "max_confidence": 85.0}
-        assert _confidence_heuristic("hello world", config=config) == 30.0
+        config = {"min_words_for_good": 5, "low_confidence": 0.30, "word_multiplier": 0.02, "max_confidence": 0.85}
+        assert _confidence_heuristic("hello world", config=config) == 0.30
 
     def test_many_words_scaled(self):
         from ocr_pipeline.lightonocr_gpu.engine import _confidence_heuristic
-        config = {"min_words_for_good": 5, "low_confidence": 30.0, "word_multiplier": 2.0, "max_confidence": 85.0}
+        config = {"min_words_for_good": 5, "low_confidence": 0.30, "word_multiplier": 0.02, "max_confidence": 0.85}
         text = " ".join(["word"] * 20)
-        assert _confidence_heuristic(text, config=config) == min(85.0, 20 * 2.0)
+        assert _confidence_heuristic(text, config=config) == min(0.85, 20 * 0.02)
 
     def test_capped_at_max(self):
         from ocr_pipeline.lightonocr_gpu.engine import _confidence_heuristic
-        config = {"min_words_for_good": 5, "low_confidence": 30.0, "word_multiplier": 2.0, "max_confidence": 85.0}
+        config = {"min_words_for_good": 5, "low_confidence": 0.30, "word_multiplier": 0.02, "max_confidence": 0.85}
         text = " ".join(["word"] * 100)
-        assert _confidence_heuristic(text, config=config) == 85.0
+        assert _confidence_heuristic(text, config=config) == 0.85
 
     def test_custom_config(self):
         from ocr_pipeline.lightonocr_gpu.engine import _confidence_heuristic
-        config = {"min_words_for_good": 3, "low_confidence": 10.0, "word_multiplier": 5.0, "max_confidence": 95.0}
+        config = {"min_words_for_good": 3, "low_confidence": 0.10, "word_multiplier": 0.05, "max_confidence": 0.95}
         text = "one two three four"  # 4 words > 3
-        assert _confidence_heuristic(text, config=config) == min(95.0, 4 * 5.0)
+        assert _confidence_heuristic(text, config=config) == min(0.95, 4 * 0.05)
 
     def test_default_config(self):
         from ocr_pipeline.lightonocr_gpu.engine import _confidence_heuristic
-        assert _confidence_heuristic("hello world") == 30.0  # default low_confidence
+        assert _confidence_heuristic("hello world") == 0.30  # default low_confidence

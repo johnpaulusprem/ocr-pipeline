@@ -90,7 +90,7 @@ class MergedDocument(BaseModel):
 
 
 class PostExtractionResult(BaseModel):
-    """Result from the Post-Extraction service with structured output."""
+    """Final result published to jobs:done by FHIR Service."""
 
     job_id: str
     structured_json_s3_key: str

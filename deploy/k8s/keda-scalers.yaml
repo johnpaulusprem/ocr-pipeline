@@ -52,31 +52,6 @@ spec:
         consumerGroup: validator-group
         lagCount: "5"
 ---
-# --- Post-extraction scaler ---
-# Triggers on: jobs:merge:complete (services.post_extraction.streams.consume)
-apiVersion: keda.sh/v1alpha1
-kind: ScaledObject
-metadata:
-  name: post-extraction-scaler
-  namespace: ocr-pipeline
-  labels:
-    app: post-extraction
-    app.kubernetes.io/part-of: ocr-pipeline
-spec:
-  scaleTargetRef:
-    name: post-extraction
-  pollingInterval: 15
-  cooldownPeriod: 60
-  minReplicaCount: 2
-  maxReplicaCount: 10
-  triggers:
-    - type: redis-streams
-      metadata:
-        address: redis.ocr-pipeline.svc.cluster.local:6379
-        stream: jobs:merge:complete
-        consumerGroup: postextract-group
-        lagCount: "5"
----
 # --- Orchestrator scaler ---
 # Triggers on: jobs:validated (services.orchestrator.streams.consume — entry point for new jobs)
 apiVersion: keda.sh/v1alpha1

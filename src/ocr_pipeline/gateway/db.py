@@ -47,17 +47,20 @@ class JobDB:
                 CREATE INDEX IF NOT EXISTS idx_jobs_document_hash ON jobs(document_hash);
             """)
 
-    def check_dedup(self, doc_hash: str) -> Optional[str]:
+    def check_dedup(self, doc_hash: str) -> Optional[dict]:
+        """Check if document already processed. Returns {job_id, result_s3_key} or None."""
         conn = self._get_conn()
         if conn is None:
             return None
         with conn.cursor() as cur:
             cur.execute(
-                "SELECT result_s3_key FROM jobs WHERE document_hash = %s AND status = 'completed' LIMIT 1",
+                "SELECT job_id, result_s3_key FROM jobs WHERE document_hash = %s AND status = 'completed' LIMIT 1",
                 (doc_hash,)
             )
             row = cur.fetchone()
-            return row[0] if row else None
+            if row:
+                return {"job_id": row[0], "result_s3_key": row[1]}
+            return None
 
     def create_job(self, job_id: str, doc_hash: str, s3_key: str) -> None:
         conn = self._get_conn()

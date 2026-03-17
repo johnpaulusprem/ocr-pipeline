@@ -11,6 +11,7 @@ defaults:
 services:
   gateway:
     port: 8000
+    max_upload_size_mb: 50
     streams:
       publish: ["jobs:incoming"]
       consume: ["jobs:done"]
@@ -113,6 +114,12 @@ services:
       ocr_max_regions: 64
       collect_timeout_ms: 500
     device: "auto"
+    # REST API mode (uncomment to use external Surya endpoint instead of local GPU):
+    # api_url: "http://surya-server:8004"
+    # api_layout_path: "/layout"
+    # api_ocr_path: "/ocr"
+    # api_timeout: 120
+    # api_mode: "surya"              # "surya" (custom API) or "openai" (VLM chat/completions)
 
   lightonocr_gpu:
     port: 8005
@@ -125,16 +132,13 @@ services:
     device: "auto"
     confidence_heuristic:
       min_words_for_good: 5
-      low_confidence: 30.0
-      word_multiplier: 2.0
-      max_confidence: 85.0
-
-  post_extraction:
-    port: 8006
-    streams:
-      consume: ["jobs:merge:complete"]
-      publish: ["jobs:done"]
-    consumer_group: "postextract-group"
+      low_confidence: 0.30
+      word_multiplier: 0.02
+      max_confidence: 0.85
+    # REST API mode (uncomment to use external LightOnOCR endpoint instead of local GPU):
+    # api_url: "http://lightonocr-server:8005/v1/chat/completions"
+    # api_model: "lightonai/LightOnOCR-2-1B"
+    # api_timeout: 120
 
   fhir_service:
     port: 8007

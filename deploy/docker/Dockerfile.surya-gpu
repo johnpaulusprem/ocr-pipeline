@@ -1,10 +1,10 @@
 # Dockerfile.surya-gpu
-# Surya OCR GPU service — config/services.yaml: services.surya_gpu.port=8004
-FROM nvidia/cuda:12.1.1-runtime-ubuntu22.04
+# Surya OCR service (REST API client mode — no GPU needed)
+# Calls external Surya endpoint; configure via SURYA_API_URL env var
+# config/services.yaml: services.surya_gpu.port=8004
+FROM python:3.11-slim
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    python3.12 \
-    python3-pip \
     libgl1 \
     libglib2.0-0 \
     && rm -rf /var/lib/apt/lists/*
@@ -18,7 +18,11 @@ COPY src/ src/
 COPY config/ config/
 
 ENV PYTHONPATH=/app/src
-ENV TORCH_DEVICE=cuda
+
+# REST API configuration (set these at deploy time)
+# ENV SURYA_API_URL=http://surya-ocr-server:8000
+# ENV SURYA_API_MODE=surya
+# ENV SURYA_API_TIMEOUT=120
 
 # services.surya_gpu.port = 8004
 EXPOSE 8004

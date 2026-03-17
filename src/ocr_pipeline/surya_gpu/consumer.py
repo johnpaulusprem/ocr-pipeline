@@ -1,16 +1,39 @@
-"""Surya GPU consumer — priority event loop consuming layout + OCR streams."""
+"""Surya GPU consumer — priority event loop consuming layout + OCR streams.
+
+Supports two engine backends:
+  - Local GPU: SuryaBatchEngine (requires surya-ocr, torch)
+  - REST API: SuryaRESTEngine (calls external Surya/VLM endpoint)
+
+Set `api_url` in config to enable REST mode. Omit it for local GPU mode.
+"""
 import logging
 from ocr_pipeline.shared.redis_streams import RedisStreamClient
 from ocr_pipeline.shared.s3_client import S3Client
 from ocr_pipeline.shared.models import LayoutResult, OCRRegionRequest, OCRRegionResult
-from ocr_pipeline.surya_gpu.engine import SuryaBatchEngine
 from ocr_pipeline.surya_gpu.batcher import Batcher
 
 logger = logging.getLogger(__name__)
 
 
+def create_surya_engine(config: dict):
+    """Factory: create local or REST engine based on config or env var.
+
+    Set SURYA_API_URL env var or api_url in config to use REST mode.
+    """
+    import os
+    api_url = os.environ.get("SURYA_API_URL", config.get("api_url"))
+    if api_url:
+        from ocr_pipeline.surya_gpu.rest_engine import SuryaRESTEngine
+        logger.info(f"Using Surya REST API engine: {api_url}")
+        return SuryaRESTEngine(config)
+    else:
+        from ocr_pipeline.surya_gpu.engine import SuryaBatchEngine
+        logger.info("Using local Surya GPU engine")
+        return SuryaBatchEngine()
+
+
 class SuryaGPUConsumer:
-    def __init__(self, redis: RedisStreamClient, s3: S3Client, engine: SuryaBatchEngine, config: dict):
+    def __init__(self, redis: RedisStreamClient, s3: S3Client, engine, config: dict):
         self._redis = redis
         self._s3 = s3
         self._engine = engine
@@ -65,18 +88,34 @@ class SuryaGPUConsumer:
 
     async def _process_layout_batch(self, batch, stream, group, publish_stream):
         images = []
-        job_data = []
+        image_meta = []  # Track (job_id, page_index, page_s3_key) per image
         for msg in batch:
             data = msg["data"]
             req = OCRRegionRequest(**data)
-            for key in req.page_s3_keys:
-                images.append(self._s3.download_image(key))
-            job_data.append(data)
+            job_id = data.get("job_id", "")
+            for page_idx, key in enumerate(req.page_s3_keys):
+                try:
+                    img = self._s3.download_image(key)
+                    images.append(img)
+                    image_meta.append({"job_id": job_id, "page_num": page_idx, "s3_key": key})
+                except Exception as e:
+                    logger.error(f"Failed to download page image {key} for job {job_id}: {type(e).__name__}: {e}")
 
         if images:
             results = self._engine.layout_batch(images)
-            for i, (data, layout) in enumerate(zip(job_data, results)):
-                layout_result = LayoutResult(job_id=data.get("job_id", ""), pages=[{"page_num": i, "regions": layout.get("regions", [])}])
+            # Group results by job_id
+            job_pages = {}
+            for meta, layout in zip(image_meta, results):
+                jid = meta["job_id"]
+                if jid not in job_pages:
+                    job_pages[jid] = []
+                job_pages[jid].append({
+                    "page_num": meta["page_num"],
+                    "regions": layout.get("regions", [])
+                })
+
+            for jid, pages in job_pages.items():
+                layout_result = LayoutResult(job_id=jid, pages=pages)
                 await self._redis.publish(publish_stream, layout_result)
 
         for msg in batch:

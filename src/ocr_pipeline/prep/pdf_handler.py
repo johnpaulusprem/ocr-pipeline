@@ -17,6 +17,20 @@ except ImportError:
 logger = logging.getLogger(__name__)
 
 
+def _is_readable_text(text: str, min_readable_ratio: float = 0.5) -> bool:
+    """Check if extracted text is actually readable (not Private Use Area Unicode garbage).
+    Some PDFs use custom font encodings where get_text() returns Unicode PUA characters
+    (U+F000-U+F8FF) that look like valid text but are not human-readable.
+    """
+    if not text:
+        return False
+    readable = sum(1 for c in text if c.isprintable() and ord(c) < 0xF000)
+    total = len(text.replace(" ", "").replace("\n", ""))
+    if total == 0:
+        return False
+    return (readable / total) >= min_readable_ratio
+
+
 def detect_pdf_type(
     pdf_bytes: bytes, min_digital_words: int = 50, sample_pages: int = 3,
     born_digital_ratio: float = 0.8, scanned_ratio: float = 0.2
@@ -29,7 +43,7 @@ def detect_pdf_type(
         digital_pages = 0
         for i, page in enumerate(doc):
             text = page.get_text().strip()
-            if len(text.split()) >= min_digital_words:
+            if len(text.split()) >= min_digital_words and _is_readable_text(text):
                 digital_pages += 1
             if i >= sample_pages - 1:
                 break
@@ -54,7 +68,7 @@ def extract_digital_text(
         pages = {}
         for i in range(len(doc)):
             text = doc[i].get_text().strip()
-            if len(text.split()) >= min_words:
+            if len(text.split()) >= min_words and _is_readable_text(text):
                 pages[i] = text
     return pages
 

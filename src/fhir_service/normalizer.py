@@ -1,5 +1,7 @@
 """Normalize OCR output from 3 sources into unified text with page markers."""
-import re
+import html as html_lib
+
+from bs4 import BeautifulSoup
 
 
 def normalize_region(text: str, fmt: str) -> str:
@@ -32,12 +34,21 @@ def normalize_pages(pages: list[dict]) -> str:
     return "\n".join(parts)
 
 
-def _strip_html(html: str) -> str:
-    """Convert HTML to plain text preserving structure."""
-    text = re.sub(r'<br\s*/?>', '\n', html)
-    text = re.sub(r'</tr>', '\n', text)
-    text = re.sub(r'</td>', ' | ', text)
-    text = re.sub(r'<[^>]+>', '', text)
-    text = re.sub(r'[ \t]+', ' ', text)
+def _strip_html(raw_html: str) -> str:
+    """Convert HTML to plain text using BeautifulSoup. Preserves table structure."""
+    soup = BeautifulSoup(raw_html, "html.parser")
+
+    # Replace <br> with newlines
+    for br in soup.find_all("br"):
+        br.replace_with("\n")
+
+    # Replace table cells with pipe-separated values, rows with newlines
+    for td in soup.find_all("td"):
+        td.string = (td.get_text(strip=True) or "") + " | "
+    for tr in soup.find_all("tr"):
+        tr.append("\n")
+
+    text = soup.get_text()
+    text = html_lib.unescape(text)  # Handle &amp; &lt; etc.
     lines = [line.strip() for line in text.splitlines()]
-    return '\n'.join(line for line in lines if line).strip()
+    return "\n".join(line for line in lines if line).strip()

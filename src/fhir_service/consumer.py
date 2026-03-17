@@ -33,7 +33,14 @@ class FHIRConsumer:
         self._classifier = classifier
         self._extract_fn = extract_fn
         self._config = config
-        self._templates_dir = config.get("templates_dir", "src/fhir_service/templates")
+        templates_dir = config.get("templates_dir", "src/fhir_service/templates")
+        # Resolve relative to module location for Docker compatibility
+        if not os.path.isabs(templates_dir):
+            module_dir = os.path.dirname(os.path.abspath(__file__))
+            resolved = os.path.join(module_dir, "templates")
+            if os.path.isdir(resolved):
+                templates_dir = resolved
+        self._templates_dir = templates_dir
 
     async def run(self):
         streams = self._config.get("streams", {})
@@ -52,7 +59,10 @@ class FHIRConsumer:
                     await self._redis.publish(publish_stream, result)
                     await self._redis.ack(consume_stream, group, msg["message_id"])
                 except Exception as e:
-                    logger.error(f"FHIR processing failed: {e}")
+                    job_id = msg["data"].get("job_id", "unknown")
+                    logger.error(f"FHIR extraction failed for job {job_id}: {type(e).__name__}: {e}")
+                    await self._redis.publish_dead_letter("jobs:dead", consume_stream, msg["message_id"], str(e), job_id)
+                    await self._redis.ack(consume_stream, group, msg["message_id"])
 
     async def _process(self, data: dict) -> PostExtractionResult:
         doc = MergedDocument(**data)

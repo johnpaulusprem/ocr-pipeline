@@ -74,7 +74,7 @@ class TestGatewayUpload:
         mock_redis = AsyncMock()
         mock_s3 = MagicMock()
         mock_db = MagicMock()
-        mock_db.check_dedup = MagicMock(return_value="existing-job-123")
+        mock_db.check_dedup = MagicMock(return_value={"job_id": "existing-job-123", "result_s3_key": "jobs/existing-job-123/output/result.json"})
 
         with patch("ocr_pipeline.gateway.app._redis_client", new=mock_redis), \
              patch("ocr_pipeline.gateway.app._s3_client", new=mock_s3), \
@@ -92,7 +92,9 @@ class TestGatewayUpload:
             assert resp.status_code == 200
             data = resp.json()
             assert data["job_id"] == "existing-job-123"
-            assert data["status"] == "duplicate"
+            assert data["status"] == "completed"
+            assert "result_s3_key" in data
+            assert "message" in data
             mock_s3.upload_bytes.assert_not_called()
 
 

@@ -6,6 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from ocr_pipeline.shared.redis_streams import RedisStreamClient
 from ocr_pipeline.shared.s3_client import S3Client
 from ocr_pipeline.shared.models import JobMessage, PrepResult
+from ocr_pipeline.shared.job_state import JobStateManager
 from ocr_pipeline.prep.pdf_handler import detect_pdf_type, extract_digital_text, render_pages
 from ocr_pipeline.prep.image_cleaner import analyze_quality, choose_dpi, preprocess_if_needed
 
@@ -13,11 +14,13 @@ logger = logging.getLogger(__name__)
 
 
 class PrepConsumer:
-    def __init__(self, redis: RedisStreamClient, s3: S3Client, config: dict):
+    def __init__(self, redis: RedisStreamClient, raw_redis, s3: S3Client, config: dict):
         self._redis = redis
         self._s3 = s3
         self._config = config
         self._pool = ThreadPoolExecutor(max_workers=config.get("workers", 4))
+        key_prefix = config.get("redis_job_key_prefix", "job")
+        self._job_state = JobStateManager(raw_redis, key_prefix=key_prefix)
 
     async def run(self):
         streams = self._config.get("streams", {})
@@ -36,7 +39,10 @@ class PrepConsumer:
                     await self._redis.publish(publish_stream, result)
                     await self._redis.ack(consume_stream, group, msg["message_id"])
                 except Exception as e:
-                    logger.error(f"Prep failed for {msg['data'].get('job_id')}: {e}")
+                    job_id = msg["data"].get("job_id", "unknown")
+                    logger.error(f"Prep failed for job {job_id}: {type(e).__name__}: {e}")
+                    await self._redis.publish_dead_letter("jobs:dead", consume_stream, msg["message_id"], str(e), job_id)
+                    await self._redis.ack(consume_stream, group, msg["message_id"])
 
     async def _process(self, data: dict) -> PrepResult:
         job = JobMessage(**data)
@@ -84,6 +90,9 @@ class PrepConsumer:
                 self._s3.upload_image(processed, key)
                 page_s3_keys.append(key)
 
+        # Store page keys in Redis so Orchestrator can retrieve them
+        await self._job_state.store_page_keys(job.job_id, page_s3_keys, digital_text_pages)
+
         return PrepResult(job_id=job.job_id, page_s3_keys=page_s3_keys, digital_text_pages=digital_text_pages, page_count=pdf_info["page_count"], dpi_used=dpi_used)
 
     async def _process_image(self, job: JobMessage, image_bytes: bytes) -> PrepResult:
@@ -95,4 +104,5 @@ class PrepConsumer:
         processed = preprocess_if_needed(img, quality_threshold=quality_threshold)
         key = f"{s3_prefix}/{job.job_id}/pages/page_000.png"
         self._s3.upload_image(processed, key)
+        await self._job_state.store_page_keys(job.job_id, [key])
         return PrepResult(job_id=job.job_id, page_s3_keys=[key], page_count=1, dpi_used=0)

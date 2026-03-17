@@ -105,3 +105,19 @@ class SuryaBatchEngine:
             regions = [{"label": box.label, "bbox": box.bbox, "position": box.position} for box in pred.bboxes]
             results.append({"regions": regions})
         return results
+
+    def cleanup(self):
+        """Release GPU memory."""
+        self._recognition_predictor = None
+        self._detection_predictor = None
+        self._layout_predictor = None
+        self.is_initialized = False
+        try:
+            import torch
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+            elif torch.backends.mps.is_available():
+                torch.mps.empty_cache()
+        except Exception:
+            pass
+        logger.info("Surya engine cleaned up")

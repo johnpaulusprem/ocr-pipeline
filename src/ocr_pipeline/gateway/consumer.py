@@ -29,4 +29,6 @@ class GatewayConsumer:
                     logger.info(f"Job {result.job_id} completed with status {result.status}")
                     await self._redis.ack(consume_stream, group, msg["message_id"])
                 except Exception as e:
-                    logger.error(f"Gateway consumer failed: {e}")
+                    logger.error(f"Gateway completion handler failed: {type(e).__name__}: {e}")
+                    await self._redis.publish_dead_letter("jobs:dead", consume_stream, msg["message_id"], str(e))
+                    await self._redis.ack(consume_stream, group, msg["message_id"])

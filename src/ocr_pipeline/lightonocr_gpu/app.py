@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from ocr_pipeline.shared.health import create_health_router
 from ocr_pipeline.shared.config import load_service_config
-from ocr_pipeline.lightonocr_gpu.engine import LightOnOCREngine
+from ocr_pipeline.lightonocr_gpu.consumer import create_lightonocr_engine
 
 logger = logging.getLogger(__name__)
 _config = None
@@ -20,15 +20,12 @@ async def _check_ready():
 async def lifespan(app: FastAPI):
     global _config, _engine
     _config = load_service_config("lightonocr_gpu")
-    _engine = LightOnOCREngine(
-        model_name=_config.get("model", "lightonai/LightOnOCR-2-1B"),
-        max_tokens=_config.get("max_tokens", 1024),
-        confidence_config=_config.get("confidence_heuristic", {}),
-    )
+    _engine = create_lightonocr_engine(_config)
     device = _config.get("device", "auto")
     try:
         _engine.load(device=device)
-        logger.info("LightOnOCR engine loaded")
+        mode = "REST API" if _config.get("api_url") else "local GPU"
+        logger.info(f"LightOnOCR engine loaded ({mode})")
     except Exception as e:
         logger.error(f"LightOnOCR failed to load: {e}")
     yield

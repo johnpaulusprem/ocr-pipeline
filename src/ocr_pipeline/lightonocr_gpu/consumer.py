@@ -1,15 +1,41 @@
-"""LightOnOCR GPU consumer — reads handwriting crop jobs, runs VLM inference."""
+"""LightOnOCR GPU consumer — reads handwriting crop jobs, runs VLM inference.
+
+Supports two engine backends:
+  - Local GPU: LightOnOCREngine (requires transformers>=5.0, torch)
+  - REST API: LightOnOCRRESTEngine (calls external VLM endpoint)
+
+Set `api_url` in config to enable REST mode. Omit it for local GPU mode.
+"""
 import logging
 from ocr_pipeline.shared.redis_streams import RedisStreamClient
 from ocr_pipeline.shared.s3_client import S3Client
 from ocr_pipeline.shared.models import OCRRegionRequest, OCRRegionResult
-from ocr_pipeline.lightonocr_gpu.engine import LightOnOCREngine
 
 logger = logging.getLogger(__name__)
 
 
+def create_lightonocr_engine(config: dict):
+    """Factory: create local or REST engine based on config or env var.
+
+    Set LIGHTONOCR_API_URL env var or api_url in config to use REST mode.
+    """
+    import os
+    api_url = os.environ.get("LIGHTONOCR_API_URL", config.get("api_url"))
+    if api_url:
+        from ocr_pipeline.lightonocr_gpu.rest_engine import LightOnOCRRESTEngine
+        logger.info(f"Using LightOnOCR REST API engine: {api_url}")
+        return LightOnOCRRESTEngine(config)
+    else:
+        from ocr_pipeline.lightonocr_gpu.engine import LightOnOCREngine
+        logger.info("Using local LightOnOCR GPU engine")
+        model = config.get("model", "lightonai/LightOnOCR-2-1B")
+        max_tokens = config.get("max_tokens", 1024)
+        conf_config = config.get("confidence_heuristic", {})
+        return LightOnOCREngine(model_name=model, max_tokens=max_tokens, confidence_config=conf_config)
+
+
 class LightOnOCRConsumer:
-    def __init__(self, redis: RedisStreamClient, s3: S3Client, engine: LightOnOCREngine, config: dict):
+    def __init__(self, redis: RedisStreamClient, s3: S3Client, engine, config: dict):
         self._redis = redis
         self._s3 = s3
         self._engine = engine
@@ -41,4 +67,7 @@ class LightOnOCRConsumer:
                         await self._redis.publish(publish_stream, result)
                     await self._redis.ack(consume_stream, group, msg["message_id"])
                 except Exception as e:
-                    logger.error(f"LightOnOCR failed: {e}")
+                    job_id = msg["data"].get("job_id", "unknown")
+                    logger.error(f"LightOnOCR inference failed for job {job_id}: {type(e).__name__}: {e}")
+                    await self._redis.publish_dead_letter("jobs:dead", consume_stream, msg["message_id"], str(e), job_id)
+                    await self._redis.ack(consume_stream, group, msg["message_id"])

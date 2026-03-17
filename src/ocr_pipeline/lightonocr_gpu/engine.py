@@ -7,12 +7,12 @@ logger = logging.getLogger(__name__)
 
 
 def _confidence_heuristic(text: str, config: dict = None) -> float:
-    """Confidence heuristic with all thresholds from config."""
+    """Confidence heuristic. Returns 0.0-1.0 scale (consistent with Surya)."""
     config = config or {}
     min_words = config.get("min_words_for_good", 5)
-    low_conf = config.get("low_confidence", 30.0)
-    multiplier = config.get("word_multiplier", 2.0)
-    max_conf = config.get("max_confidence", 85.0)
+    low_conf = config.get("low_confidence", 0.30)
+    multiplier = config.get("word_multiplier", 0.02)
+    max_conf = config.get("max_confidence", 0.85)
     word_count = len(text.split())
     if word_count > min_words:
         return min(max_conf, word_count * multiplier)
