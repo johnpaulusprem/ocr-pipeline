@@ -1,29 +1,30 @@
-# orchestrator.yaml — OCR orchestrator service
-# config/services.yaml: services.orchestrator.port=8003
-# Streams: consume=[jobs:validated, jobs:layout:results, jobs:ocr:results]
-#          publish=[jobs:layout, jobs:ocr:surya, jobs:ocr:lightonocr, jobs:merge:complete]
-# Timeouts: surya_region_s=30, lightonocr_region_s=60, job_total_s=300
+# orchestrator-ocr.yaml — Combined Orchestrator + Surya + LightOnOCR service
+# Orchestrator: jobs:validated, jobs:layout:results, jobs:ocr:results
+#               → jobs:layout, jobs:ocr:surya, jobs:ocr:lightonocr, jobs:merge:complete
+# Surya (REST): jobs:layout, jobs:ocr:surya → jobs:layout:results, jobs:ocr:results
+# LightOnOCR (REST): jobs:ocr:lightonocr → jobs:ocr:results
+# No GPU needed — calls external OCR endpoints via HTTP
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: orchestrator
+  name: orchestrator-ocr
   namespace: ocr-pipeline
   labels:
-    app: orchestrator
+    app: orchestrator-ocr
     app.kubernetes.io/part-of: ocr-pipeline
 spec:
   replicas: 2
   selector:
     matchLabels:
-      app: orchestrator
+      app: orchestrator-ocr
   template:
     metadata:
       labels:
-        app: orchestrator
+        app: orchestrator-ocr
     spec:
       containers:
-        - name: orchestrator
-          image: ocr-pipeline/orchestrator:latest
+        - name: orchestrator-ocr
+          image: ocr-pipeline/orchestrator-ocr:latest
           ports:
             - containerPort: 8003
               protocol: TCP
@@ -52,19 +53,44 @@ spec:
                 secretKeyRef:
                   name: db-credentials
                   key: DATABASE_URL
+            # Surya REST API
+            - name: SURYA_API_URL
+              value: "http://surya-ocr-server:8000"
+            - name: SURYA_API_MODE
+              value: "surya"
+            - name: SURYA_API_OCR_PATH
+              value: "/ocr"
+            - name: SURYA_API_LAYOUT_PATH
+              value: "/layout"
+            - name: SURYA_API_TIMEOUT
+              value: "120"
+            # LightOnOCR REST API
+            - name: LIGHTONOCR_API_URL
+              value: "http://lightonocr-server:8000/v1/chat/completions"
+            - name: LIGHTONOCR_API_MODEL
+              value: "lightonai/LightOnOCR-2-1B"
+            - name: LIGHTONOCR_API_TIMEOUT
+              value: "120"
           resources:
             requests:
-              memory: "256Mi"
-              cpu: "250m"
+              memory: "1Gi"
+              cpu: "1"
             limits:
-              memory: "512Mi"
-              cpu: "500m"
+              memory: "2Gi"
+              cpu: "4"
+          startupProbe:
+            httpGet:
+              path: /health
+              port: 8003
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            failureThreshold: 6
           livenessProbe:
             httpGet:
               path: /health
               port: 8003
             initialDelaySeconds: 10
-            periodSeconds: 15
+            periodSeconds: 20
             failureThreshold: 3
           readinessProbe:
             httpGet:
@@ -77,13 +103,13 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: orchestrator
+  name: orchestrator-ocr
   namespace: ocr-pipeline
   labels:
-    app: orchestrator
+    app: orchestrator-ocr
 spec:
   selector:
-    app: orchestrator
+    app: orchestrator-ocr
   ports:
     - port: 8003
       targetPort: 8003

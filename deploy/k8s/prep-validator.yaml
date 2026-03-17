@@ -1,30 +1,29 @@
-# validator.yaml — Document validator service
-# config/services.yaml: services.validator.port=8002
-# Streams: consume=[jobs:prepped], publish=[jobs:validated]
-# min_keyword_score=0.3, keywords_for_match=5
+# prep-validator.yaml — Combined Prep + Validator service
+# Prep:      jobs:incoming → jobs:prepped (PDF→PNG, text extraction)
+# Validator:  jobs:prepped → jobs:validated (medical keyword matching)
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: validator
+  name: prep-validator
   namespace: ocr-pipeline
   labels:
-    app: validator
+    app: prep-validator
     app.kubernetes.io/part-of: ocr-pipeline
 spec:
   replicas: 2
   selector:
     matchLabels:
-      app: validator
+      app: prep-validator
   template:
     metadata:
       labels:
-        app: validator
+        app: prep-validator
     spec:
       containers:
-        - name: validator
-          image: ocr-pipeline/validator:latest
+        - name: prep-validator
+          image: ocr-pipeline/prep-validator:latest
           ports:
-            - containerPort: 8002
+            - containerPort: 8001
               protocol: TCP
           env:
             - name: REDIS_URL
@@ -53,22 +52,22 @@ spec:
                   key: DATABASE_URL
           resources:
             requests:
-              memory: "256Mi"
-              cpu: "250m"
+              memory: "2Gi"
+              cpu: "1"
             limits:
-              memory: "512Mi"
-              cpu: "500m"
+              memory: "4Gi"
+              cpu: "2"
           livenessProbe:
             httpGet:
               path: /health
-              port: 8002
+              port: 8001
             initialDelaySeconds: 10
             periodSeconds: 15
             failureThreshold: 3
           readinessProbe:
             httpGet:
               path: /health
-              port: 8002
+              port: 8001
             initialDelaySeconds: 5
             periodSeconds: 10
             failureThreshold: 3
@@ -76,14 +75,14 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: validator
+  name: prep-validator
   namespace: ocr-pipeline
   labels:
-    app: validator
+    app: prep-validator
 spec:
   selector:
-    app: validator
+    app: prep-validator
   ports:
-    - port: 8002
-      targetPort: 8002
+    - port: 8001
+      targetPort: 8001
       protocol: TCP

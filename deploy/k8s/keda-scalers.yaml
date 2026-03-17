@@ -1,20 +1,21 @@
 # keda-scalers.yaml — KEDA ScaledObjects for autoscaling based on Redis stream length
 # Scales services based on pending messages in their consumed Redis streams
-# config/services.yaml stream references noted per ScaledObject
+# 4-pod architecture: Gateway, Prep+Validator, Orchestrator+OCR, FHIR Service
 
-# --- Prep scaler ---
-# Triggers on: jobs:incoming (services.prep.streams.consume)
+# --- Prep+Validator scaler ---
+# Triggers on: jobs:incoming (prep) AND jobs:prepped (validator)
+# Scales when either stream has backlog
 apiVersion: keda.sh/v1alpha1
 kind: ScaledObject
 metadata:
-  name: prep-scaler
+  name: prep-validator-scaler
   namespace: ocr-pipeline
   labels:
-    app: prep
+    app: prep-validator
     app.kubernetes.io/part-of: ocr-pipeline
 spec:
   scaleTargetRef:
-    name: prep
+    name: prep-validator
   pollingInterval: 15
   cooldownPeriod: 60
   minReplicaCount: 2
@@ -26,25 +27,6 @@ spec:
         stream: jobs:incoming
         consumerGroup: prep-group
         lagCount: "5"
----
-# --- Validator scaler ---
-# Triggers on: jobs:prepped (services.validator.streams.consume)
-apiVersion: keda.sh/v1alpha1
-kind: ScaledObject
-metadata:
-  name: validator-scaler
-  namespace: ocr-pipeline
-  labels:
-    app: validator
-    app.kubernetes.io/part-of: ocr-pipeline
-spec:
-  scaleTargetRef:
-    name: validator
-  pollingInterval: 15
-  cooldownPeriod: 60
-  minReplicaCount: 2
-  maxReplicaCount: 10
-  triggers:
     - type: redis-streams
       metadata:
         address: redis.ocr-pipeline.svc.cluster.local:6379
@@ -52,29 +34,50 @@ spec:
         consumerGroup: validator-group
         lagCount: "5"
 ---
-# --- Orchestrator scaler ---
-# Triggers on: jobs:validated (services.orchestrator.streams.consume — entry point for new jobs)
+# --- Orchestrator+OCR scaler ---
+# Triggers on: jobs:validated (orchestrator entry point),
+#              jobs:layout:results, jobs:ocr:results (orchestrator merge),
+#              jobs:layout, jobs:ocr:surya (surya consumer),
+#              jobs:ocr:lightonocr (lightonocr consumer)
 apiVersion: keda.sh/v1alpha1
 kind: ScaledObject
 metadata:
-  name: orchestrator-scaler
+  name: orchestrator-ocr-scaler
   namespace: ocr-pipeline
   labels:
-    app: orchestrator
+    app: orchestrator-ocr
     app.kubernetes.io/part-of: ocr-pipeline
 spec:
   scaleTargetRef:
-    name: orchestrator
+    name: orchestrator-ocr
   pollingInterval: 15
   cooldownPeriod: 60
   minReplicaCount: 2
-  maxReplicaCount: 4
+  maxReplicaCount: 8
   triggers:
     - type: redis-streams
       metadata:
         address: redis.ocr-pipeline.svc.cluster.local:6379
         stream: jobs:validated
         consumerGroup: orchestrator-group
+        lagCount: "5"
+    - type: redis-streams
+      metadata:
+        address: redis.ocr-pipeline.svc.cluster.local:6379
+        stream: jobs:layout
+        consumerGroup: surya-group
+        lagCount: "5"
+    - type: redis-streams
+      metadata:
+        address: redis.ocr-pipeline.svc.cluster.local:6379
+        stream: jobs:ocr:surya
+        consumerGroup: surya-group
+        lagCount: "5"
+    - type: redis-streams
+      metadata:
+        address: redis.ocr-pipeline.svc.cluster.local:6379
+        stream: jobs:ocr:lightonocr
+        consumerGroup: lightonocr-group
         lagCount: "5"
 ---
 # --- FHIR service scaler ---
